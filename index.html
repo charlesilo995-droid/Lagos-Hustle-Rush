@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Lagos Hustle Rush — Street Hustle & Ad-Rewarded Arcade Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html, body {
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      background-color: #090d16;
+      color: #f8fafc;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    canvas {
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[#090d16] text-slate-100 antialiased selection:bg-amber-400 selection:text-slate-950">
+  <div class="mx-auto max-w-md px-3 py-4">
+    <!-- Top Header -->
+    <header class="mb-3 flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/90 px-4 py-3 shadow-lg">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-block h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+          <h1 class="text-base font-black tracking-tight text-white">LAGOS HUSTLE RUSH</h1>
+        </div>
+        <p class="text-[11px] text-slate-400">3-Lane Street Hustle • Billboards • Rewarded Ads</p>
+      </div>
+      <div class="text-right">
+        <div class="text-[10px] uppercase tracking-wider text-slate-400">Wallet</div>
+        <div id="walletDisplay" class="text-sm font-extrabold text-emerald-400">₦0</div>
+      </div>
+    </header>
+
+    <!-- In-Game Street Sponsor Billboard Bar -->
+    <div class="mb-3 flex items-center justify-between rounded-xl border border-amber-400/30 bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-emerald-500/15 px-3 py-2">
+      <span class="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-black uppercase text-slate-950">AD / SPONSOR</span>
+      <span id="billboardText" class="mx-2 truncate text-xs font-semibold text-amber-200">
+        DEVWIZ COLLECTION — Fresh Street Drip & Custom Fits
+      </span>
+      <span id="rankBadge" class="shrink-0 rounded-full bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-200">
+        JJC
+      </span>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="mb-3 grid grid-cols-2 gap-2 rounded-xl border border-slate-800 bg-slate-900 p-1">
+      <button id="tabPlay" type="button" class="rounded-lg bg-amber-400 py-2 text-xs font-extrabold text-slate-950 transition">
+        Play Run
+      </button>
+      <button id="tabGarage" type="button" class="rounded-lg py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800">
+        Garage & Upgrades
+      </button>
+    </div>
+
+    <!-- PLAY VIEW -->
+    <section id="playView" class="space-y-3">
+      <!-- HUD Bar -->
+      <div class="grid grid-cols-3 gap-2 rounded-2xl border border-slate-800 bg-slate-900/90 p-3 text-center">
+        <div>
+          <div class="text-[10px] uppercase text-slate-400">Run Cash</div>
+          <div id="runCashDisplay" class="text-sm font-extrabold text-amber-300">₦0</div>
+        </div>
+        <div>
+          <div class="text-[10px] uppercase text-slate-400">Hull HP</div>
+          <div id="hpDisplay" class="text-sm font-extrabold text-emerald-400">100%</div>
+        </div>
+        <div>
+          <div class="text-[10px] uppercase text-slate-400">Time Left</div>
+          <div id="timeDisplay" class="text-sm font-extrabold text-sky-400">45s</div>
+        </div>
+      </div>
+
+      <!-- Canvas Container -->
+      <div class="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 shadow-2xl">
+        <canvas id="gameCanvas" width="400" height="520" class="block h-[460px] w-full"></canvas>
+
+        <!-- Callout Toast -->
+        <div id="calloutBanner" class="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-slate-950/90 border border-amber-400/50 px-3.5 py-1 text-xs font-bold text-amber-300 opacity-0 transition-opacity duration-200">
+          Oga shift! Danfo ahead!
+        </div>
+
+        <!-- Start / Game Over Overlay -->
+        <div id="overlayScreen" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/85 p-5 text-center backdrop-blur-xs">
+          <span id="overlayTag" class="mb-2 rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-300 border border-emerald-500/30">
+            LAGOS HIGHWAY HUSTLE
+          </span>
+          <h2 id="overlayTitle" class="text-2xl font-black tracking-tight text-white">
+            Dodge Traffic. Stack Cash.
+          </h2>
+          <p id="overlaySubtitle" class="mt-2 max-w-xs text-xs leading-relaxed text-slate-300">
+            Swipe left/right or tap lane buttons to dodge erratic buses, grab Naira bundles, and beat the clock.
+          </p>
+
+          <div id="payoutBox" class="mt-4 hidden w-full max-w-xs rounded-xl border border-slate-700 bg-slate-900 p-3 text-xs">
+            <div class="flex justify-between text-slate-400">
+              <span>Base Run Payout</span>
+              <span id="summaryBaseCash" class="font-bold text-white">₦0</span>
+            </div>
+            <div class="mt-1 flex justify-between text-slate-400">
+              <span>Distance Covered</span>
+              <span id="summaryDistance" class="font-bold text-white">0m</span>
+            </div>
+          </div>
+
+          <div class="mt-5 flex w-full max-w-xs flex-col gap-2.5">
+            <button id="startRunBtn" type="button" class="w-full rounded-xl bg-amber-400 py-3 text-sm font-black text-slate-950 shadow-md transition hover:bg-amber-300 active:scale-[0.99]">
+              START HUSTLE RUN
+            </button>
+
+            <button id="rewardedDoubleBtn" type="button" class="hidden w-full rounded-xl bg-emerald-500 py-3 text-xs font-extrabold text-slate-950 shadow-md transition hover:bg-emerald-400 active:scale-[0.99]">
+              ▶ Watch Ad for 2x Cash Payout
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Touch Controls -->
+      <div class="grid grid-cols-3 gap-2">
+        <button id="btnLeft" type="button" class="rounded-xl border border-slate-700 bg-slate-800/90 py-3.5 text-xs font-extrabold text-white active:bg-slate-700">
+          ◀ LEFT
+        </button>
+        <button id="btnBoost" type="button" class="rounded-xl border border-amber-400/40 bg-amber-500/20 py-3.5 text-xs font-extrabold text-amber-300 active:bg-amber-500/30">
+          ⚡ BOOST
+        </button>
+        <button id="btnRight" type="button" class="rounded-xl border border-slate-700 bg-slate-800/90 py-3.5 text-xs font-extrabold text-white active:bg-slate-700">
+          RIGHT ▶
+        </button>
+      </div>
+    </section>
+
+    <!-- GARAGE & UPGRADES VIEW -->
+    <section id="garageView" class="hidden space-y-3">
+      <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-black uppercase tracking-wider text-white">Street Garage Upgrades</h2>
+          <span class="text-xs text-slate-400">Saved automatically</span>
+        </div>
+
+        <!-- Speed Upgrade -->
+        <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 p-3">
+          <div>
+            <div class="text-sm font-bold text-white">Engine Tuning <span id="lvlSpeed" class="text-xs text-amber-400">(Lv.1)</span></div>
+            <div class="text-xs text-slate-400">Faster top speed & lane responsiveness</div>
+          </div>
+          <button id="buySpeedBtn" type="button" class="rounded-lg bg-amber-400 px-3 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300">
+            ₦500
+          </button>
+        </div>
+
+        <!-- Armor Upgrade -->
+        <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 p-3">
+          <div>
+            <div class="text-sm font-bold text-white">Bumper Armor <span id="lvlArmor" class="text-xs text-amber-400">(Lv.1)</span></div>
+            <div class="text-xs text-slate-400">Reduces collision damage from traffic</div>
+          </div>
+          <button id="buyArmorBtn" type="button" class="rounded-lg bg-amber-400 px-3 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300">
+            ₦500
+          </button>
+        </div>
+
+        <!-- Magnet Upgrade -->
+        <div class="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 p-3">
+          <div>
+            <div class="text-sm font-bold text-white">Hustle Magnet <span id="lvlMagnet" class="text-xs text-amber-400">(Lv.1)</span></div>
+            <div class="text-xs text-slate-400">+25% Naira earned per cash bundle</div>
+          </div>
+          <button id="buyMagnetBtn" type="button" class="rounded-lg bg-amber-400 px-3 py-2 text-xs font-extrabold text-slate-950 hover:bg-amber-300">
+            ₦500
+          </button>
+        </div>
+      </div>
+
+      <!-- Ad / Sponsor Placement Configurator -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900 p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-black uppercase tracking-wider text-amber-300">Sponsor Billboard Slot</h3>
+          <span class="text-[11px] text-slate-400">Monetize in-game banners</span>
+        </div>
+        <p class="text-xs text-slate-400">
+          Test custom sponsor or ad copy shown on the street billboard above:
+        </p>
+        <div class="flex gap-2">
+          <input id="sponsorInput" type="text" maxlength="70" placeholder="e.g. Sponsor Ad: Cold Drinks & Suya Spot" class="flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-amber-400 focus:outline-none" />
+          <button id="applySponsorBtn" type="button" class="rounded-xl bg-slate-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-700">
+            Set Ad
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Rewarded Ad Simulation Modal -->
+  <div id="adModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-5 text-center shadow-2xl">
+      <div class="mx-auto mb-2 inline-block rounded-full bg-amber-400/20 px-3 py-1 text-[11px] font-extrabold text-amber-300">
+        REWARDED AD SLOT
+      </div>
+      <h3 class="text-lg font-black text-white">Sponsor Spot Playing...</h3>
+      <p class="mt-1 text-xs text-slate-400">
+        Stay tuned for <span id="adCountdown" class="font-bold text-amber-300">4</span>s to claim your <span class="font-bold text-emerald-400">2x Hustle Cash</span> reward.
+      </p>
+      <div class="mt-4 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+        <div id="adProgressBar" class="h-full w-0 bg-emerald-400 transition-all duration-300"></div>
+      </div>
+      <button id="cancelAdBtn" type="button" class="mt-4 w-full rounded-xl border border-slate-700 py-2.5 text-xs font-semibold text-slate-400 hover:bg-slate-800">
+        Skip (No Reward)
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "lagos_hustle_rush_v1";
+
+    const defaultState = {
+      wallet: 0,
+      upgrades: { speed: 1, armor: 1, magnet: 1 },
+      sponsorText: "DEVWIZ COLLECTION — Fresh Street Drip & Custom Fits"
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          wallet: Number(parsed.wallet) || 0,
+          upgrades: {
+            speed: Number(parsed.upgrades?.speed) || 1,
+            armor: Number(parsed.upgrades?.armor) || 1,
+            magnet: Number(parsed.upgrades?.magnet) || 1
+          },
+          sponsorText: parsed.sponsorText || defaultState.sponsorText
+        };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getRank(wallet) {
+      if (wallet >= 25000) return "OGA AT TOP";
+      if (wallet >= 10000) return "CHAIRMAN";
+      if (wallet >= 3000) return "HUSTLER";
+      return "JJC";
+    }
+
+    function formatNaira(amount) {
+      return "₦" + Math.floor(amount).toLocaleString("en-NG");
+    }
+
+    // Lightweight Web Audio SFX (no external audio files needed)
+    let audioCtx = null;
+    function playTone(freq, duration = 0.09, type = "sine", gainVal = 0.08) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch {}
+    }
+
+    // DOM Elements
+    const walletDisplay = document.getElementById("walletDisplay");
+    const rankBadge = document.getElementById("rankBadge");
+    const billboardText = document.getElementById("billboardText");
+    const runCashDisplay = document.getElementById("runCashDisplay");
+    const hpDisplay = document.getElementById("hpDisplay");
+    const timeDisplay = document.getElementById("timeDisplay");
+    const calloutBanner = document.getElementById("calloutBanner");
+    const overlayScreen = document.getElementById("overlayScreen");
+    const overlayTag = document.getElementById("overlayTag");
+    const overlayTitle = document.getElementById("overlayTitle");
+    const overlaySubtitle = document.getElementById("overlaySubtitle");
+    const payoutBox = document.getElementById("payoutBox");
+    const summaryBaseCash = document.getElementById("summaryBaseCash");
+    const summaryDistance = document.getElementById("summaryDistance");
+    const startRunBtn = document.getElementById("startRunBtn");
+    const rewardedDoubleBtn = document.getElementById("rewardedDoubleBtn");
+
+    const tabPlay = document.getElementById("tabPlay");
+    const tabGarage = document.getElementById("tabGarage");
+    const playView = document.getElementById("playView");
+    const garageView = document.getElementById("garageView");
+
+    const lvlSpeed = document.getElementById("lvlSpeed");
+    const lvlArmor = document.getElementById("lvlArmor");
+    const lvlMagnet = document.getElementById("lvlMagnet");
+    const buySpeedBtn = document.getElementById("buySpeedBtn");
+    const buyArmorBtn = document.getElementById("buyArmorBtn");
+    const buyMagnetBtn = document.getElementById("buyMagnetBtn");
+    const sponsorInput = document.getElementById("sponsorInput");
+    const applySponsorBtn = document.getElementById("applySponsorBtn");
+
+    const adModal = document.getElementById("adModal");
+    const adCountdown = document.getElementById("adCountdown");
+    const adProgressBar = document.getElementById("adProgressBar");
+    const cancelAdBtn = document.getElementById("cancelAdBtn");
+
+    function getUpgradeCost(key) {
+      return 500 * state.upgrades[key];
+    }
+
+    function refreshUI() {
+      walletDisplay.textContent = formatNaira(state.wallet);
+      rankBadge.textContent = getRank(state.wallet);
+      billboardText.textContent = state.sponsorText;
+
+      lvlSpeed.textContent = `(Lv.${state.upgrades.speed})`;
+      lvlArmor.textContent = `(Lv.${state.upgrades.armor})`;
+      lvlMagnet.textContent = `(Lv.${state.upgrades.magnet})`;
+
+      const speedCost = getUpgradeCost("speed");
+      const armorCost = getUpgradeCost("armor");
+      const magnetCost = getUpgradeCost("magnet");
+
+      buySpeedBtn.textContent = formatNaira(speedCost);
+      buyArmorBtn.textContent = formatNaira(armorCost);
+      buyMagnetBtn.textContent = formatNaira(magnetCost);
+
+      buySpeedBtn.disabled = state.wallet < speedCost;
+      buyArmorBtn.disabled = state.wallet < armorCost;
+      buyMagnetBtn.disabled = state.wallet < magnetCost;
+
+      buySpeedBtn.classList.toggle("opacity-40", state.wallet < speedCost);
+      buyArmorBtn.classList.toggle("opacity-40", state.wallet < armorCost);
+      buyMagnetBtn.classList.toggle("opacity-40", state.wallet < magnetCost);
+    }
+
+    // Tabs
+    tabPlay.addEventListener("click", () => {
+      playView.classList.remove("hidden");
+      garageView.classList.add("hidden");
+      tabPlay.className = "rounded-lg bg-amber-400 py-2 text-xs font-extrabold text-slate-950 transition";
+      tabGarage.className = "rounded-lg py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800";
+    });
+
+    tabGarage.addEventListener("click", () => {
+      garageView.classList.remove("hidden");
+      playView.classList.add("hidden");
+      tabGarage.className = "rounded-lg bg-amber-400 py-2 text-xs font-extrabold text-slate-950 transition";
+      tabPlay.className = "rounded-lg py-2 text-xs font-bold text-slate-300 transition hover:bg-slate-800";
+      refreshUI();
+    });
+
+    // Upgrades
+    function handleBuyUpgrade(key) {
+      const cost = getUpgradeCost(key);
+      if (state.wallet < cost) return;
+      state.wallet -= cost;
+      state.upgrades[key] += 1;
+      playTone(660, 0.12, "triangle", 0.09);
+      saveState();
+      refreshUI();
+    }
+
+    buySpeedBtn.addEventListener("click", () => handleBuyUpgrade("speed"));
+    buyArmorBtn.addEventListener("click", () => handleBuyUpgrade("armor"));
+    buyMagnetBtn.addEventListener("click", () => handleBuyUpgrade("magnet"));
+
+    applySponsorBtn.addEventListener("click", () => {
+      const val = sponsorInput.value.trim();
+      if (!val) return;
+      state.sponsorText = val;
+      saveState();
+      refreshUI();
+      sponsorInput.value = "";
+    });
+
+    // Canvas Game Logic
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const LANES = [0, 1, 2];
+    function getLaneX(laneIndex) {
+      const roadLeft = 56;
+      const roadWidth = canvas.width - 112;
+      const laneW = roadWidth / 3;
+      return roadLeft + laneW * laneIndex + laneW / 2;
+    }
+
+    let game = {
+      running: false,
+      lane: 1,
+      x: getLaneX(1),
+      y: canvas.height - 92,
+      hp: 100,
+      timeLeft: 45,
+      runCash: 0,
+      distance: 0,
+      boosting: false,
+      roadScroll: 0,
+      spawnTimer: 0,
+      obstacles: [],
+      pickups: [],
+      lastTimestamp: 0,
+      calloutTimeout: null,
+      canClaimDoubleAd: false
+    };
+
+    const PIDGIN_CALLOUTS = [
+      "Oga shift! Danfo ahead!",
+      "Sharp guy! Clean dodge!",
+      "No dull for road!",
+      "Cash alert! Stack am!",
+      "Hold steering steady!"
+    ];
+
+    function showCallout(text) {
+      calloutBanner.textContent = text;
+      calloutBanner.classList.remove("opacity-0");
+      calloutBanner.classList.add("opacity-100");
+      clearTimeout(game.calloutTimeout);
+      game.calloutTimeout = setTimeout(() => {
+        calloutBanner.classList.remove("opacity-100");
+        calloutBanner.classList.add("opacity-0");
+      }, 1200);
+    }
+
+    function startRun() {
+      game.running = true;
+      game.lane = 1;
+      game.x = getLaneX(1);
+      game.hp = 100;
+      game.timeLeft = 45;
+      game.runCash = 0;
+      game.distance = 0;
+      game.boosting = false;
+      game.spawnTimer = 0.35;
+      game.obstacles = [];
+      game.pickups = [];
+      game.canClaimDoubleAd = false;
+      game.lastTimestamp = performance.now();
+
+      overlayScreen.classList.add("hidden");
+      payoutBox.classList.add("hidden");
+      rewardedDoubleBtn.classList.add("hidden");
+      updateHud();
+      showCallout("Go hustle! 45s on the clock!");
+      playTone(520, 0.1, "sine", 0.08);
+      requestAnimationFrame(loop);
+    }
+
+    function endRun(reasonText) {
+      game.running = false;
+      const earned = Math.floor(game.runCash);
+      state.wallet += earned;
+      saveState();
+      refreshUI();
+
+      overlayScreen.classList.remove("hidden");
+      overlayTag.textContent = "RUN COMPLETE";
+      overlayTitle.textContent = reasonText;
+      overlaySubtitle.textContent = "Cash added to your street wallet. Watch a quick sponsor ad to double this run's payout!";
+
+      payoutBox.classList.remove("hidden");
+      summaryBaseCash.textContent = formatNaira(earned);
+      summaryDistance.textContent = Math.floor(game.distance) + "m";
+
+      game.canClaimDoubleAd = earned > 0;
+      rewardedDoubleBtn.classList.toggle("hidden", !game.canClaimDoubleAd);
+      rewardedDoubleBtn.disabled = false;
+      rewardedDoubleBtn.textContent = `▶ Watch Ad for 2x Cash (+${formatNaira(earned)})`;
+      startRunBtn.textContent = "RUN AGAIN";
+      playTone(260, 0.2, "sawtooth", 0.07);
+    }
+
+    // Rewarded Ad Flow
+    let adInterval = null;
+    rewardedDoubleBtn.addEventListener("click", () => {
+      if (!game.canClaimDoubleAd) return;
+      const bonusAmount = Math.floor(game.runCash);
+      let secondsLeft = 4;
+
+      adModal.classList.remove("hidden");
+      adModal.classList.add("flex");
+      adCountdown.textContent = String(secondsLeft);
+      adProgressBar.style.width = "10%";
+
+      clearInterval(adInterval);
+      adInterval = setInterval(() => {
+        secondsLeft -= 1;
+        const progress = Math.min(100, ((4 - secondsLeft) / 4) * 100);
+        adProgressBar.style.width = progress + "%";
+        if (secondsLeft > 0) {
+          adCountdown.textContent = String(secondsLeft);
+        } else {
+          clearInterval(adInterval);
+          adModal.classList.add("hidden");
+          adModal.classList.remove("flex");
+
+          // Grant 2x reward only after ad completes
+          state.wallet += bonusAmount;
+          game.canClaimDoubleAd = false;
+          rewardedDoubleBtn.classList.add("hidden");
+          summaryBaseCash.textContent = formatNaira(bonusAmount * 2) + " (2x Claimed!)";
+          saveState();
+          refreshUI();
+          playTone(780, 0.16, "triangle", 0.1);
+        }
+      }, 900);
+    });
+
+    cancelAdBtn.addEventListener("click", () => {
+      clearInterval(adInterval);
+      adModal.classList.add("hidden");
+      adModal.classList.remove("flex");
+    });
+
+    function moveLane(delta) {
+      if (!game.running) return;
+      game.lane = Math.max(0, Math.min(2, game.lane + delta));
+      playTone(380, 0.05, "sine", 0.05);
+    }
+
+    // Controls
+    document.getElementById("btnLeft").addEventListener("click", () => moveLane(-1));
+    document.getElementById("btnRight").addEventListener("click", () => moveLane(1));
+    const btnBoost = document.getElementById("btnBoost");
+    btnBoost.addEventListener("pointerdown", () => { game.boosting = true; });
+    btnBoost.addEventListener("pointerup", () => { game.boosting = false; });
+    btnBoost.addEventListener("pointerleave", () => { game.boosting = false; });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") moveLane(-1);
+      if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") moveLane(1);
+      if (e.key === " " || e.key === "ArrowUp") game.boosting = true;
+    });
+    window.addEventListener("keyup", (e) => {
+      if (e.key === " " || e.key === "ArrowUp") game.boosting = false;
+    });
+
+    let touchStartX = null;
+    canvas.addEventListener("touchstart", (e) => {
+      if (e.touches.length > 0) touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+    canvas.addEventListener("touchend", (e) => {
+      if (touchStartX === null || e.changedTouches.length === 0) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 26) moveLane(dx > 0 ? 1 : -1);
+      touchStartX = null;
+    }, { passive: true });
+
+    startRunBtn.addEventListener("click", startRun);
+
+    function spawnEntities() {
+      const obsLane = LANES[Math.floor(Math.random() * LANES.length)];
+      const isBus = Math.random() < 0.55;
+      game.obstacles.push({
+        lane: obsLane,
+        x: getLaneX(obsLane),
+        y: -70,
+        w: isBus ? 44 : 38,
+        h: isBus ? 74 : 58,
+        speed: isBus ? 175 + Math.random() * 45 : 210 + Math.random() * 65,
+        color: isBus ? "#facc15" : "#f97316",
+        label: isBus ? "DANFO" : "KEKE/CAR"
+      });
+
+      if (Math.random() < 0.65) {
+        const freeLanes = LANES.filter((l) => l !== obsLane);
+        const cashLane = freeLanes[Math.floor(Math.random() * freeLanes.length)];
+        game.pickups.push({
+          lane: cashLane,
+          x: getLaneX(cashLane),
+          y: -30,
+          r: 15,
+          value: 250
+        });
+      }
+    }
+
+    function updateHud() {
+      runCashDisplay.textContent = formatNaira(game.runCash);
+      hpDisplay.textContent = Math.max(0, Math.round(game.hp)) + "%";
+      timeDisplay.textContent = Math.max(0, Math.ceil(game.timeLeft)) + "s";
+    }
+
+    function loop(timestamp) {
+      if (!game.running) return;
+      const dt = Math.min(0.05, (timestamp - game.lastTimestamp) / 1000);
+      game.lastTimestamp = timestamp;
+
+      const speedMult = 1 + (state.upgrades.speed - 1) * 0.12;
+      const armorReduction = Math.min(0.65, (state.upgrades.armor - 1) * 0.1);
+      const cashMult = 1 + (state.upgrades.magnet - 1) * 0.25;
+
+      const roadSpeed = (game.boosting ? 390 : 265) * speedMult;
+      game.roadScroll = (game.roadScroll + roadSpeed * dt) % 60;
+      game.distance += (roadSpeed * dt) * 0.12;
+      game.timeLeft -= dt;
+
+      // Smooth steering
+      const targetX = getLaneX(game.lane);
+      game.x += (targetX - game.x) * Math.min(1, dt * 14 * speedMult);
+
+      // Spawning
+      game.spawnTimer -= dt;
+      if (game.spawnTimer <= 0) {
+        spawnEntities();
+        game.spawnTimer = Math.max(0.55, 1.05 - game.distance * 0.0004);
+      }
+
+      const playerW = 38;
+      const playerH = 62;
+
+      // Move & collide obstacles
+      for (let i = game.obstacles.length - 1; i >= 0; i--) {
+        const o = game.obstacles[i];
+        o.y += (roadSpeed - o.speed * 0.45) * dt;
+
+        const hit =
+          Math.abs(o.x - game.x) < (o.w + playerW) * 0.42 &&
+          Math.abs(o.y - game.y) < (o.h + playerH) * 0.42;
+
+        if (hit) {
+          const dmg = 26 * (1 - armorReduction);
+          game.hp -= dmg;
+          game.obstacles.splice(i, 1);
+          playTone(150, 0.14, "square", 0.08);
+          showCallout(PIDGIN_CALLOUTS[Math.floor(Math.random() * PIDGIN_CALLOUTS.length)]);
+          continue;
+        }
+
+        if (o.y > canvas.height + 90) {
+          game.obstacles.splice(i, 1);
+          game.runCash += 50 * cashMult;
+        }
+      }
+
+      // Move & collect cash pickups
+      for (let i = game.pickups.length - 1; i >= 0; i--) {
+        const p = game.pickups[i];
+        p.y += roadSpeed * dt;
+
+        const dist = Math.hypot(p.x - game.x, p.y - game.y);
+        if (dist < p.r + 26) {
+          game.runCash += p.value * cashMult;
+          game.pickups.splice(i, 1);
+          playTone(880, 0.08, "sine", 0.08);
+          continue;
+        }
+
+        if (p.y > canvas.height + 50) {
+          game.pickups.splice(i, 1);
+        }
+      }
+
+      updateHud();
+
+      if (game.hp <= 0) {
+        endRun("Ride Wrecked in Traffic!");
+        return;
+      }
+      if (game.timeLeft <= 0) {
+        endRun("Time Up — Hustle Cashed Out!");
+        return;
+      }
+
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Roadside grass / sidewalk
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const roadLeft = 56;
+      const roadWidth = canvas.width - 112;
+
+      // Asphalt
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(roadLeft, 0, roadWidth, canvas.height);
+
+      // Edge curbs
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(roadLeft - 6, 0, 6, canvas.height);
+      ctx.fillRect(roadLeft + roadWidth, 0, 6, canvas.height);
+
+      // Lane dividers
+      ctx.strokeStyle = "rgba(248, 250, 252, 0.35)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([22, 22]);
+      ctx.lineDashOffset = -game.roadScroll;
+      for (let l = 1; l <= 2; l++) {
+        const lx = roadLeft + (roadWidth / 3) * l;
+        ctx.beginPath();
+        ctx.moveTo(lx, 0);
+        ctx.lineTo(lx, canvas.height);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Cash bundles
+      for (const p of game.pickups) {
+        ctx.fillStyle = "#10b981";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 12px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("₦", p.x, p.y + 1);
+      }
+
+      // Traffic vehicles
+      for (const o of game.obstacles) {
+        ctx.fillStyle = o.color;
+        ctx.beginPath();
+        ctx.roundRect(o.x - o.w / 2, o.y - o.h / 2, o.w, o.h, 8);
+        ctx.fill();
+
+        ctx.fillStyle = "#090d16";
+        ctx.font = "bold 9px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(o.label, o.x, o.y + 3);
+      }
+
+      // Player Hustle Car
+      const pw = 38;
+      const ph = 62;
+      ctx.fillStyle = game.boosting ? "#38bdf8" : "#f59e0b";
+      ctx.beginPath();
+      ctx.roundRect(game.x - pw / 2, game.y - ph / 2, pw, ph, 9);
+      ctx.fill();
+
+      // Windshield
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(game.x - pw / 2 + 5, game.y - ph / 2 + 10, pw - 10, 14);
+
+      // Headlights
+      ctx.fillStyle = "#fef08a";
+      ctx.fillRect(game.x - pw / 2 + 4, game.y - ph / 2 + 2, 7, 4);
+      ctx.fillRect(game.x + pw / 2 - 11, game.y - ph / 2 + 2, 7, 4);
+    }
+
+    draw();
+    refreshUI();
+  </script>
+</body>
+</html>
